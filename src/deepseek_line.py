@@ -137,7 +137,7 @@ def build_love_line_prompt(
         '(no single-sided "good morning" unless it still fits both).\n'
         "No-pressure lines must not demand a reply.\n"
         f"Questions, if any, must be skippable and still at most {ENGLISH_LINE_MAX} printable ASCII characters.\n"
-        "Style trial: write in the quiet, literary spirit of Jorge Luis Borges - time, the moon, mirrors, labyrinths, dreams, endless paths - in your own original words; never quote or copy his lines.\n"
+        "Style trial: write with restrained literary melancholy - quiet longing, waiting, nightfall, distance, words kept unspoken; tender and wistful, never accusatory, never demanding a reply; in your own original words, never quote or copy any famous lines.\n"
         "Output only the single line itself, ending with . or ! or ?, "
         "with no quotes, markdown, labels, emoji, explanations, or line breaks."
     )
