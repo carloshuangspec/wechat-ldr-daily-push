@@ -30,6 +30,7 @@ WEATHER_CODES = {
     85: "Snow shwr", 86: "Snow shwr",
     95: "Storm", 96: "Hail storm", 99: "Hail storm",
 }
+SHORT_WEATHER_CODES = {2: "Ptly cldy", 96: "Hail", 99: "Hail"}
 
 
 def _host() -> str:
@@ -114,7 +115,10 @@ def open_meteo_weather(city_name: str) -> str | None:
         return None
     if type(temp) not in (int, float) or not -100 <= temp <= 70:
         return None
-    report = f"{WEATHER_CODES[code]} {round(temp)}°C"
+    temperature = f"{round(temp)}°C"
+    report = f"{WEATHER_CODES[code]} {temperature}"
+    if len(report) > 16 and code in SHORT_WEATHER_CODES:
+        report = f"{SHORT_WEATHER_CODES[code]} {temperature}"
     return report if len(report) <= 16 else None
 
 

@@ -1169,6 +1169,22 @@ class OpenMeteoTests(unittest.TestCase):
             self.assertTrue(all(call.kwargs["allow_redirects"] is False for call in request.call_args_list))
             self.assertTrue(all("headers" not in call.kwargs for call in request.call_args_list))
 
+    def test_cold_weather_preserves_conditions_and_temperature(self) -> None:
+        geo = {"results": [{"latitude": 45, "longitude": 0}]}
+        cases = (
+            (2, -9, "Ptly cloudy -9°C"),
+            (2, -9.6, "Ptly cldy -10°C"),
+            (2, -100, "Ptly cldy -100°C"),
+            (96, -100, "Hail -100°C"),
+            (99, -100, "Hail -100°C"),
+        )
+        for code, temp, expected in cases:
+            forecast = {"current": {"temperature_2m": temp, "weather_code": code}}
+            with self.subTest(code=code, temp=temp), patch.object(
+                weather, "_open_meteo_get", side_effect=[geo, forecast]
+            ):
+                self.assertEqual(weather.open_meteo_weather("Example"), expected)
+
     def test_keyless_redirect_is_rejected(self) -> None:
         geo = Mock(status_code=302)
         geo.json.return_value = {
