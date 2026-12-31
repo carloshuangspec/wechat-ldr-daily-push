@@ -106,6 +106,7 @@ def build_love_line_prompt(
     weather_a: str | None = None,
     weather_b: str | None = None,
     special_fact: str | None = None,
+    same_city: bool = False,
 ) -> str:
     """Build the dual-reader generation prompt; never include secrets or city names."""
     prompt = (
@@ -167,6 +168,24 @@ def build_love_line_prompt(
             "with no quotes, markdown, labels, emoji, explanations, or line breaks.",
             "Output only the sentence or short poem itself, ending with . or ! or ?, "
             "with no quotes, markdown, labels, emoji, or explanations.",
+        )
+    if same_city and special_fact is None:
+        # 上海同城普通日：温柔日常的诗意，收起距离与等待。
+        prompt = prompt.replace(
+            "Style trial: write with restrained literary melancholy - quiet longing, "
+            "waiting, nightfall, distance, words kept unspoken; tender and wistful, "
+            "never accusatory, never demanding a reply; in your own original words, "
+            "never quote or copy any famous lines.",
+            "Style: write with warm same-city tenderness - shared winter light, "
+            "nearby streets, small daily joys, the quiet luck of being close; "
+            "gentle and bright, never accusatory, never demanding a reply; "
+            "in your own original words, never quote or copy any famous lines.",
+        )
+        prompt = prompt.replace(
+            "Timezone handoff must read well for BOTH recipients in one line "
+            '(no single-sided "good morning" unless it still fits both).',
+            "Both recipients are in the same city today; the line must read "
+            "well for both of them in one line.",
         )
     facts: list[str] = []
     if daypart_a in _DAYPARTS:
@@ -310,6 +329,7 @@ def generate_love_line(
     weather_a: str | None = None,
     weather_b: str | None = None,
     special_fact: str | None = None,
+    same_city: bool = False,
     timeout: float | tuple[float, float] = (5, 30),
 ) -> str:
     """Ask for a fresh dual-reader letter line; reject any failed or partial completion."""
@@ -334,6 +354,7 @@ def generate_love_line(
         weather_a=sanitize_weather_fact(weather_a),
         weather_b=sanitize_weather_fact(weather_b),
         special_fact=special_fact,
+        same_city=same_city,
     )
 
     last_failure = "invalid_response"

@@ -140,6 +140,10 @@ Weather: Open-Meteo https://open-meteo.com | GeoNames | CC BY 4.0 https://creati
 
 见面日期有三种英文文案：未来显示 “in N days”，当天显示 “today”，过去显示 “date passed”。单人 CN 槽位按 `CITY_B_TZ` 计算日期，单人 US 槽位按 `CITY_A_TZ` 计算日期；双端共用路径统一按 `CITY_B_TZ`（默认上海）日期计算相爱、相识约数和见面倒计时；Known 经 `greeting` 字段输出，不再使用时段问候。模板更新后需将**新模板的 ID** 保存为 `WECHAT_TEMPLATE_ID`，否则程序仍引用旧模板。
 
+## 上海同城版 What's new（2026-12-31 至 2027-01-17）
+
+两人同在上海期间自动生效：A、B 两行同为上海时间与天气，`meet_days` 改为 `Same city Day N | What's new: <诗意上海活动场景> / <同城小信>`（Same city 以 2026-12-21 为 Day 1）。场景为 `src/shanghai_whats_new.py` 预置的常青活动诗意句，按日期轮换、雨雪天切室内，不依赖外部请求；超模板预算时省略场景、绝不截断。普通日小信换同城温柔风格，特殊日长诗优先。2027-01-18 起自动恢复异地版。
+
 ## 定时任务
 
 GitHub Actions 在本仓库 `main` 使用原生 `schedule`：`cron: "0 9 * * *"` 配合 `timezone: "Asia/Shanghai"`，每天上海 09:00 触发一次。定时事件无需手工填写 inputs；claim job 会按上海当天日期建立唯一标记，再由 `daily-both` 发送。手动 `workflow_dispatch` 仍可用于受控预览或测试。Muse 09:15 守护任务只读核对当日运行并在异常时告警；此前的外部 09:00 派发器不再是自动推送所需入口，应保持停用，避免制造多余运行。

@@ -177,6 +177,7 @@ class PairedDeliveryTests(unittest.TestCase):
             weather_a="Cloudy 20°C",
             weather_b="Fair 25°C",
             special_fact=None,
+            same_city=False,
         )
         self.assertEqual(send.call_count, 2)
         first, second = [call.kwargs for call in send.call_args_list]

@@ -17,6 +17,7 @@ from daily_content import (
 from dates import local_now_str, local_today, love_days, meet_status
 from deepseek_line import GENERATED_LINE_MAX, GENERATED_MAX_LINES, generate_love_line
 from send_hold import hold_applies, preview_hold, wait_for_send_time
+from shanghai_whats_new import compose_same_city_meet_days, is_shanghai_mode
 from special_days import get_quoted_line, get_special_fact, is_valid_quoted_line
 from weather import brief_weather, weather_source
 from wechat import MEET_DAYS_MAX, build_template_data, send_template
@@ -186,16 +187,25 @@ def build_payload_fields() -> dict[str, str]:
     ):
         raise ConfigError("双人真发 claim 日期不符合 Shanghai 当日")
     known_days = love_days(known_start, today=today)
+    # 上海同城模式（2026-12-31 至 2027-01-17）：仅 CN 槽位/双端路径生效。
+    shanghai_mode = slot == "cn" and is_shanghai_mode(today)
     config = parse_config(os.getenv("DAILY_MESSAGE_CONFIG", "")) if slot == "cn" else None
     exact, theme, _, override_status = choose_line(config, today)
     if slot == "cn":
         print(f"shanghai_day={today.isoformat()} override_status={override_status}", file=sys.stderr)
 
-    weather_a = brief_weather(city_a)
-    weather_b = brief_weather(city_b)
-    # Compute local clocks before generation so DeepSeek can use dayparts.
-    time_a = local_now_str(tz_a)
-    time_b = local_now_str(tz_b)
+    if shanghai_mode:
+        # 同城模式 A、B 两行同为上海：只取一份天气与时钟，少一个外部依赖。
+        weather_b = brief_weather(city_b)
+        weather_a = weather_b
+        time_b = local_now_str(tz_b)
+        time_a = time_b
+    else:
+        weather_a = brief_weather(city_a)
+        weather_b = brief_weather(city_b)
+        # Compute local clocks before generation so DeepSeek can use dayparts.
+        time_a = local_now_str(tz_a)
+        time_b = local_now_str(tz_b)
     # special_fact 只在生成路径有值；exact 手写路径为 None。
     special_fact = None
     # Quoted schedule: a listed date wins over generation.
@@ -222,6 +232,8 @@ def build_payload_fields() -> dict[str, str]:
             weather_a=weather_a,
             weather_b=weather_b,
             special_fact=special_fact,
+            # 同城普通日小信换温柔日常风格；特殊日长诗保持原风格路径。
+            same_city=shanghai_mode and not special_fact,
         )
     if exact is not None:
         if (
@@ -268,28 +280,30 @@ def build_payload_fields() -> dict[str, str]:
     # 最多 +6 + 倒计时与 " | " 最多 14；love_line 仍写入原文，不截断。
     # 普通日与手写 exact 路径的原有 64 字符预算完全不变。
     # Quoted lines get the same full-text mirror treatment; single line, no folding.
-    if quoted is not None or exact is None and special_fact:
+    if shanghai_mode:
+        # 同城版：Same city 天数 + What's new 诗意场景 + 小信镜像；
+        # 超预算由 compose 内部省略场景，绝不截断、绝不阻塞发送。
+        meet_days = compose_same_city_meet_days(today, weather_b, visible_line)
+        mirrored = meet_days
+    elif quoted is not None or exact is None and special_fact:
         mirror_text = " / ".join(visible_line.split("\n"))
         mirror_limit = MEET_DAYS_MAX
+        mirrored = f"{countdown} | {mirror_text}"
+        meet_days = mirrored if len(mirrored) <= mirror_limit else (countdown or "")
     else:
         mirror_text = visible_line
         mirror_limit = LOVE_LINE_MAX
-    mirrored = f"{countdown} | {mirror_text}"
-    if exact is not None:
+        mirrored = f"{countdown} | {mirror_text}"
+        meet_days = mirrored if len(mirrored) <= mirror_limit else (countdown or "")
+    if shanghai_mode:
+        pass
+    elif exact is not None:
         available = LOVE_LINE_MAX - len(countdown) - len(" | ")
         if available < 1:
             raise ConfigError("Meeting field has no room for the love line")
         if len(visible_line) > available:
             raise ConfigError("Love line exceeds visible meeting field")
         meet_days = mirrored
-    elif len(mirrored) <= mirror_limit:
-        meet_days = mirrored
-    elif countdown:
-        # 全文放不进现有 meet_days 可用空间时只放倒计时本身，
-        # 绝不截断诗句；全文仍保留在 love_line 字段。
-        meet_days = countdown
-    else:
-        meet_days = ""
     # 可观测性：只打元数据（字符数、行数、是否特殊日、meet_days 是否为全文镜像），绝不打印正文。
     line_count = len(short_line.split("\n"))
     print(
@@ -308,7 +322,7 @@ def build_payload_fields() -> dict[str, str]:
     ld = love_days(love_start, today=today)
     fields = {
         "greeting": greeting,
-        "city_a": city_a,
+        "city_a": city_b if shanghai_mode else city_a,
         "time_a": time_a,
         "weather_a": weather_a,
         "city_b": city_b,
