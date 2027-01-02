@@ -196,6 +196,7 @@ class DailyIntegrationTests(unittest.TestCase):
             weather_a="Clear 20°C",
             weather_b="Clear 20°C",
             special_fact=None,
+            same_city=False,
         )
         self.assertEqual(fields["love_line"], "Here with you")
         self.assertTrue(fields["greeting"].startswith("Known: ≈"))
@@ -218,6 +219,7 @@ class DailyIntegrationTests(unittest.TestCase):
             weather_a="Clear 20°C",
             weather_b="Clear 20°C",
             special_fact=None,
+            same_city=False,
         )
 
     def test_us_ignores_even_malformed_cn_config(self) -> None:
@@ -239,6 +241,7 @@ class DailyIntegrationTests(unittest.TestCase):
             weather_a="Clear 20°C",
             weather_b="Clear 20°C",
             special_fact=None,
+            same_city=False,
         )
 
     def test_bad_cn_config_fails_before_weather_or_provider(self) -> None:
